@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PiStage — HDMI1 Renderer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="/static/shared/stage.css" />
+  <link rel="stylesheet" href="/static/display/display.css" />
+</head>
+<body>
+  <div id="canvas-root"></div>
+  <div id="media-root" hidden></div>
+  <div id="slate-root" hidden></div>
+  <div id="page-dimmer"></div>
+  <div id="page-curtain" hidden></div>
+  <div id="reconnect-badge" class="reconnect-badge" hidden>RECONNECTING TO PISTAGE…</div>
+
+  <script type="module">
+    import { SceneCompositor } from "/static/shared/engine.js";
+    import { MediaPlayer } from "/static/shared/mediaplayer.js";
+    import { icon } from "/static/shared/icons.js";
+
+    const isPreview = new URLSearchParams(location.search).has("preview");
+    const canvasRoot = document.getElementById("canvas-root");
+    const mediaRoot = document.getElementById("media-root");
+    const slateRoot = document.getElementById("slate-root");
+    const dimmer = document.getElementById("page-dimmer");
+    const curtain = document.getElementById("page-curtain");
+    const badge = document.getElementById("reconnect-badge");
+
+    const compositor = new SceneCompositor(canvasRoot, { interactive: false });
+    const player = new MediaPlayer(mediaRoot, { forceMute: isPreview });
+
+    let stateCache = null;
+    let automationCache = {};
+    let statusCache = null;
+    let modeLabels = {};
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    function resolveActiveScene(state, automation) {
+      if (!state?.scenes?.length) return null;
+      const targetId = automation?.override_scene_id || state.active_scene_id;
+      return state.scenes.find((s) => s.id === targetId) || state.scenes[0];
+    }
+
+    function portLabel(c) {
+      if (c === "HDMI-A-1" || c === "HDMI-1" || c === "HDMI0") return "HDMI0";
+      if (c === "HDMI-A-2" || c === "HDMI-2" || c === "HDMI1") return "HDMI1";
+      return c || "HDMI1";
+    }
+
+    function renderSlate(output, status) {
+      const mode = output.mode;
+      const targetPort = portLabel(stateCache?.display?.output || "HDMI-A-2");
+      const srcPort = portLabel(output.mirror?.source || "HDMI-A-1");
+      const map = {
+        app: {
+          icon: "app",
+          title:
+            output.app?.kind === "existing"
+              ? "Open window from HDMI0"
+              : output.app?.kind === "web"
+              ? `Web page on ${targetPort}`
+              : `Program on ${targetPort}`,
+          sub:
+            output.app?.kind === "existing"
+              ? (output.app?.window_title || output.app?.window_app_id || "No window selected")
+              : output.app?.kind === "web"
+              ? (output.app?.url || "No address set")
+              : (output.app?.command || "No program set"),
+        },
+        desktop: { icon: "desktopExtend", title: "Extended desktop", sub: `${targetPort} is a normal desktop monitor. Drag windows onto it.` },
+        mirror: { icon: "mirror", title: `Mirroring ${esc(srcPort)}`, sub: `${targetPort} shows the same picture as ${esc(srcPort)}.` },
+      };
+      const info = map[mode] || { icon: "display", title: modeLabels[mode] || mode, sub: "" };
+      const cmd = status?.process || (status?.commands || [])[0] || "";
+      slateRoot.innerHTML = `
+        <div class="slate">
+          <div class="slate-icon">${icon(info.icon, 48)}</div>
+          <div class="slate-title">${info.title}</div>
+          <div class="slate-sub">${esc(info.sub)}</div>
+          ${cmd ? `<div class="slate-cmd">${esc(cmd)}</div>` : ""}
+          <div class="slate-note">${status?.simulated ? "Simulation on this computer · on the Raspberry Pi this screen shows the real output" : "This page is a placeholder; the real output is drawn by the program above"}</div>
+        </div>`;
+    }
+
+    function applyAll() {
+      if (!stateCache) return;
+      const output = stateCache.output || { mode: "canvas" };
+      const display = stateCache.display || {};
+      const mode = output.mode || "canvas";
+
+      const isCanvas = mode === "canvas";
+      const isMedia = mode === "media";
+      const isSlate = !isCanvas && !isMedia;
+
+      canvasRoot.hidden = !isCanvas;
+      compositor.setPaused(!isCanvas);
+      if (isCanvas) {
+        const scene = resolveActiveScene(stateCache, automationCache);
+        if (scene) compositor.setScene(scene, true);
+        compositor.setDisplay(display, automationCache || {});
+      }
+
+      player.update(output.media, stateCache.media_library);
+      player.setActive(isMedia);
+
+      slateRoot.hidden = !isSlate;
+      if (isSlate) renderSlate(output, statusCache);
+
+      // Dimming & power for non-canvas modes (canvas has its own layers)
+      const override = automationCache?.override_brightness;
+      const brightness = override !== null && override !== undefined ? Number(override) : Number(display.brightness ?? 100);
+      const dark = Math.max(0, Math.min(0.92, (100 - brightness) / 100));
+      dimmer.style.background = isCanvas ? "transparent" : `rgba(0,0,0,${dark.toFixed(3)})`;
+      curtain.hidden = isCanvas || display.power !== false;
+    }
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${location.host}/ws/${isPreview ? "preview" : "display"}`);
+
+      ws.onopen = () => { badge.hidden = true; };
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "state") {
+            stateCache = msg.state;
+            automationCache = msg.automation || {};
+            statusCache = msg.output_status || statusCache;
+            modeLabels = msg.mode_labels || modeLabels;
+            if (msg.weather) compositor.setTelemetry(null, msg.weather);
+            applyAll();
+          } else if (msg.type === "telemetry") {
+            compositor.setTelemetry(msg.telemetry, msg.weather);
+            const prevRule = automationCache?.active_rule_id;
+            automationCache = msg.automation || {};
+            statusCache = msg.output_status || statusCache;
+            if (stateCache?.output?.mode === "canvas") {
+              compositor.setDisplay(stateCache.display, automationCache);
+              if (prevRule !== automationCache.active_rule_id) applyAll();
+            }
+          } else if (msg.type === "live_preview" && msg.scene && stateCache?.output?.mode === "canvas") {
+            compositor.setScene(msg.scene, false);
+          } else if (msg.type === "media_update" && msg.media) {
+            const current = compositor.telemetry || { active: {}, history: [] };
+            compositor.setTelemetry({ ...current, media: msg.media }, null);
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      };
+      ws.onclose = () => {
+        badge.hidden = false;
+        setTimeout(connect, 1800);
+      };
+      ws.onerror = () => ws.close();
+    }
+
+    connect();
+  </script>
+</body>
+</html>

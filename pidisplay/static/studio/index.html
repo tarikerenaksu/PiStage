@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PiStage — HDMI1 Control Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+  <link rel="stylesheet" href="/static/shared/stage.css" />
+  <link rel="stylesheet" href="/static/studio/studio.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4" width="19" height="13" rx="2"/>
+            <path d="M8 20.5h8M12 17v3.5"/>
+            <circle cx="17.5" cy="8" r="1.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <span class="brand-title">PiStage</span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="output">
+          <span class="nav-ico" data-icon="output"></span>
+          <span>Output Mode</span>
+        </button>
+        <button class="nav-item" data-tab="canvas">
+          <span class="nav-ico" data-icon="canvas"></span>
+          <span>Canvas Studio</span>
+        </button>
+        <button class="nav-item" data-tab="effects">
+          <span class="nav-ico" data-icon="effects"></span>
+          <span>Effects</span>
+        </button>
+        <button class="nav-item" data-tab="media">
+          <span class="nav-ico" data-icon="media"></span>
+          <span>Media &amp; GIFs</span>
+        </button>
+        <button class="nav-item" data-tab="scenes">
+          <span class="nav-ico" data-icon="scenes"></span>
+          <span>Scenes &amp; Playlist</span>
+        </button>
+        <button class="nav-item" data-tab="rules">
+          <span class="nav-ico" data-icon="rules"></span>
+          <span>Automation</span>
+        </button>
+        <button class="nav-item" data-tab="display">
+          <span class="nav-ico" data-icon="display"></span>
+          <span>HDMI1 Display</span>
+        </button>
+        <button class="nav-item" data-tab="telemetry">
+          <span class="nav-ico" data-icon="telemetry"></span>
+          <span>Telemetry &amp; PC</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="tally-panel">
+          <div class="tally-row">
+            <span class="tally-dot" id="dot-hdmi"></span>
+            <span id="lbl-hdmi-clients">HDMI1 Standby</span>
+          </div>
+          <div class="tally-row">
+            <span class="tally-dot" id="dot-pc"></span>
+            <span id="lbl-pc-bridge">PC Bridge Offline</span>
+          </div>
+        </div>
+        <a href="/display" target="_blank" class="btn-open-display">
+          <span data-icon="external"></span>
+          <span>Open /display</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Control Deck Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="page-title">Output Mode</h1>
+          <span class="scene-readout" id="active-scene-pill">Studio Reference Deck</span>
+          <span class="rule-alert-tag" id="rule-active-pill" hidden></span>
+        </div>
+
+        <div class="topbar-controls">
+          <label class="quick-slider" title="HDMI1 Brightness">
+            <span class="ico-inline" data-icon="sun"></span>
+            <input type="range" id="quick-brightness" min="5" max="100" value="100" aria-label="Display Brightness" />
+            <span class="mono-val" id="quick-brightness-val">100%</span>
+          </label>
+          <button class="btn-secondary" id="btn-release-desktop" title="Stop PiStage fullscreen/kiosk and restore normal Raspberry Pi desktop (Pi hotkey: Ctrl+Alt+Shift+BackSpace)">
+            <span class="ico-inline" data-icon="desktopExtend"></span>
+            <span>Normal Desktop</span>
+          </button>
+          <button class="btn-power on" id="btn-power-toggle" title="Toggle HDMI1 Output Power">
+            <span class="ico-inline" data-icon="power"></span>
+            <span id="btn-power-label">Output On</span>
+          </button>
+          <button class="btn-primary" id="btn-save-scene">
+            Sync to HDMI1
+          </button>
+        </div>
+      </header>
+
+      <!-- Tab: Canvas Studio (WYSIWYG Reference Viewport) -->
+      <section class="tab-panel" id="tab-canvas">
+        <div class="studio-split">
+          <div class="canvas-column">
+            <div class="mode-notice" id="canvas-mode-notice" hidden>
+              <span id="canvas-mode-notice-text"></span>
+              <button class="btn-secondary" id="btn-switch-canvas">Show canvas on HDMI1</button>
+            </div>
+            <!-- Scene Selector Strip -->
+            <div class="scene-strip" id="studio-scene-strip" role="tablist" aria-label="Scenes"></div>
+
+            <!-- Signature Move: Calibrated Reference Viewport -->
+            <div class="stage-bezel-wrap">
+              <div class="reference-frame" id="studio-stage-bezel">
+                <div class="frame-telemetry-bar">
+                  <div class="frame-tally">
+                    <span class="frame-tally-light" id="frame-tally-light"></span>
+                    <span class="mono-meta" id="bezel-res-label">HDMI1 · 1920 × 1080 · 0° · 60 Hz</span>
+                  </div>
+                  <span class="mono-meta frame-coord" id="frame-coord-readout">Drag to move · Corner to resize</span>
+                </div>
+                <div class="viewport-mount">
+                  <span class="calib-corner tl" aria-hidden="true"></span>
+                  <span class="calib-corner tr" aria-hidden="true"></span>
+                  <span class="calib-corner bl" aria-hidden="true"></span>
+                  <span class="calib-corner br" aria-hidden="true"></span>
+                  <div class="stage-viewport" id="studio-stage-viewport"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Add Widget Toolbar -->
+            <div class="widget-dock">
+              <span class="dock-label">Add Widget</span>
+              <div class="dock-buttons" id="widget-dock-buttons"></div>
+            </div>
+          </div>
+
+          <!-- Flat Hairline-Divided Right Inspector -->
+          <aside class="inspector" id="inspector-panel" aria-label="Inspector"></aside>
+        </div>
+      </section>
+
+      <!-- Tab: Effects Gallery -->
+      <section class="tab-panel" id="tab-effects">
+        <div class="panel-header-row">
+          <div>
+            <h2>Canvas Shaders</h2>
+            <p class="muted">Real-time procedural backgrounds rendered natively on the Raspberry Pi 5 GPU up to 60 FPS.</p>
+          </div>
+          <div class="inline-actions">
+            <label class="toggle-control">
+              <input type="checkbox" id="fx-audio-reactive" />
+              <span>React to CPU Load / Audio</span>
+            </label>
+          </div>
+        </div>
+        <div class="effects-grid" id="effects-grid"></div>
+      </section>
+
+      <!-- Tab: Media & GIFs -->
+      <section class="tab-panel" id="tab-media">
+        <div class="panel-header-row">
+          <div>
+            <h2>Media &amp; GIF Loops</h2>
+            <p class="muted">Upload animated GIFs, MP4/WebM loops, or high-resolution stills directly to the PiStage storage volume.</p>
+          </div>
+        </div>
+        <div class="upload-dropzone" id="upload-dropzone" tabindex="0" role="button">
+          <input type="file" id="media-file-input" accept=".gif,.mp4,.webm,.m4v,.mkv,.mov,.avi,.png,.jpg,.jpeg,.webp,.avif,.bmp" hidden />
+          <div class="drop-icon" data-icon="upload"></div>
+          <div class="drop-title">Drop GIF, MP4, WebM, or PNG files here</div>
+          <div class="drop-sub">Click to browse · Instant hardware-accelerated playback on HDMI1</div>
+        </div>
+        <div class="media-grid" id="media-grid"></div>
+      </section>
+
+      <!-- Tab: Scenes & Playlist -->
+      <section class="tab-panel" id="tab-scenes">
+        <div class="panel-header-row">
+          <div>
+            <h2>Scenes &amp; Playlist Rotation</h2>
+            <p class="muted">Manage saved layouts, export shareable JSON profiles, and configure automated scene cycling.</p>
+          </div>
+          <div class="inline-actions">
+            <button class="btn-secondary" id="btn-new-scene">New Scene</button>
+            <button class="btn-secondary" id="btn-import-scene">Import JSON</button>
+            <input type="file" id="import-scene-input" accept=".json" hidden />
+            <button class="btn-secondary" id="btn-reset-presets">Restore Defaults</button>
+          </div>
+        </div>
+
+        <div class="surface-block playlist-block">
+          <div class="block-header">
+            <div>
+              <h3>Auto-Rotate Playlist</h3>
+              <p class="muted">Cycle selected scenes on HDMI1 whenever no automation rule is overriding the output.</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="playlist-enabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="playlist-controls">
+            <div class="field">
+              <label for="playlist-interval">Interval (seconds)</label>
+              <input type="number" id="playlist-interval" min="5" max="3600" value="30" />
+            </div>
+            <div class="field">
+              <label for="display-transition">Transition</label>
+              <select id="display-transition">
+                <option value="fade">Crossfade</option>
+                <option value="slide">Horizontal Slide</option>
+                <option value="zoom">Scale Zoom</option>
+                <option value="glitch">Signal Glitch</option>
+                <option value="none">Hard Cut</option>
+              </select>
+            </div>
+            <button class="btn-primary" id="btn-save-playlist">Apply Playlist</button>
+          </div>
+          <div class="playlist-chips" id="playlist-scene-chips"></div>
+        </div>
+
+        <div class="scenes-grid" id="scenes-grid"></div>
+      </section>
+
+      <!-- Tab: Automation Rules -->
+      <section class="tab-panel" id="tab-rules">
+        <div class="panel-header-row">
+          <div>
+            <h2>Conditional Automation</h2>
+            <p class="muted">Automatically switch scenes or dim HDMI1 in response to thermal spikes, night hours, or active media.</p>
+          </div>
+          <div class="inline-actions">
+            <button class="btn-secondary" id="btn-add-rule">Add Rule</button>
+            <button class="btn-primary" id="btn-save-rules">Save Rules</button>
+          </div>
+        </div>
+        <div class="rules-list" id="rules-list"></div>
+      </section>
+
+      <!-- Tab: HDMI-2 Output Settings -->
+      <section class="tab-panel" id="tab-display">
+        <div class="panel-header-row">
+          <div>
+            <h2>HDMI1 Display</h2>
+            <p class="muted">Pick any screen: modes your monitor reports, a catalog of common panels, VESA and CTA-861 standards, or a custom resolution with generated timing.</p>
+          </div>
+          <div class="inline-actions">
+            <button class="btn-secondary" id="btn-refresh-hdmi">Rescan Ports</button>
+            <button class="btn-secondary" id="btn-restart-kiosk">Restart Output</button>
+            <button class="btn-primary" id="btn-save-display">Apply Display Settings</button>
+          </div>
+        </div>
+
+        <div class="surface-block mode-picker-block">
+          <div class="block-header">
+            <div>
+              <h3>Display Mode</h3>
+              <p class="muted" id="mode-monitor-line">Reading monitor…</p>
+            </div>
+            <span class="mono-meta mode-current" id="mode-current-readout"></span>
+          </div>
+
+          <div class="mode-toolbar">
+            <div class="segmented" id="mode-filter" role="tablist" aria-label="Mode source">
+              <button class="active" data-filter="all" role="tab">All</button>
+              <button data-filter="detected" role="tab">Monitor (EDID)</button>
+              <button data-filter="panel" role="tab">Panels</button>
+              <button data-filter="standard" role="tab">Standards</button>
+            </div>
+            <label class="search-field">
+              <span data-icon="search"></span>
+              <input type="search" id="mode-search" placeholder="Search: 1920x480, 4K, round, bar, 21:9, portrait, PAL" aria-label="Search display modes" />
+            </label>
+          </div>
+
+          <div class="mode-table-wrap">
+            <table class="mode-table">
+              <thead>
+                <tr><th>Screen</th><th>Resolution</th><th>Aspect</th><th>Refresh (Hz)</th><th>Source</th></tr>
+              </thead>
+              <tbody id="mode-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="mode-fields">
+            <div class="field">
+              <label for="cfg-width">Width (px)</label>
+              <input type="number" id="cfg-width" min="160" max="8192" value="1920" />
+            </div>
+            <div class="field">
+              <label for="cfg-height">Height (px)</label>
+              <input type="number" id="cfg-height" min="120" max="8192" value="1080" />
+            </div>
+            <div class="field">
+              <label for="cfg-refresh">Refresh (Hz)</label>
+              <input type="number" id="cfg-refresh" min="1" max="360" step="0.001" value="60" list="refresh-options" />
+              <datalist id="refresh-options"></datalist>
+            </div>
+            <div class="field">
+              <label for="cfg-rotation">Orientation</label>
+              <select id="cfg-rotation">
+                <option value="0">0° Landscape</option>
+                <option value="90">90° Portrait</option>
+                <option value="180">180° Inverted</option>
+                <option value="270">270° Portrait (flipped)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="timing-readout" id="timing-readout"></div>
+        </div>
+
+        <div class="two-col-grid" style="margin-top: 20px">
+          <div class="surface-block">
+            <h3>Port &amp; Performance</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="cfg-output">Physical port</label>
+                <select id="cfg-output">
+                  <option value="HDMI-A-2">HDMI1 (second port · KMS HDMI-A-2)</option>
+                  <option value="HDMI-A-1">HDMI0 (first port · KMS HDMI-A-1)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-fps">Canvas frame-rate ceiling</label>
+                <select id="cfg-fps">
+                  <option value="60">60 FPS · full motion</option>
+                  <option value="30">30 FPS · cooler</option>
+                  <option value="15">15 FPS · lowest power</option>
+                </select>
+              </div>
+              <label class="toggle-control field full">
+                <input type="checkbox" id="cfg-force-enable" />
+                <span>Force output on at boot (for panels that report no EDID)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="surface-block">
+            <h3>Telemetry &amp; Regional Settings</h3>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="cfg-telemetry-source">Sensor priority</label>
+                <select id="cfg-telemetry-source">
+                  <option value="auto">Automatic (PC Bridge when online, else Pi 5)</option>
+                  <option value="pi">Raspberry Pi 5 local sensors only</option>
+                  <option value="pc">Remote PC telemetry agent only</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-weather-city">Weather city</label>
+                <input type="text" id="cfg-weather-city" value="Istanbul" placeholder="Istanbul, London, Tokyo" />
+              </div>
+              <div class="field">
+                <label for="cfg-temp-unit">Temperature scale</label>
+                <select id="cfg-temp-unit">
+                  <option value="C">Celsius (°C)</option>
+                  <option value="F">Fahrenheit (°F)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-clock-24h">Time format</label>
+                <select id="cfg-clock-24h">
+                  <option value="true">24-hour (23:45)</option>
+                  <option value="false">12-hour (11:45 PM)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-block" style="margin-top: 20px">
+          <div class="block-header" style="margin-bottom: 12px">
+            <div>
+              <h3>Detected Display Connectors</h3>
+              <p class="muted">Click any connected display below to immediately target it with PiStage.</p>
+            </div>
+          </div>
+          <div id="hdmi-outputs-list" class="outputs-grid"></div>
+        </div>
+      </section>
+
+      <!-- Tab: Output Mode -->
+      <section class="tab-panel active" id="tab-output">
+        <div class="panel-header-row">
+          <div>
+            <h2>Output Mode</h2>
+            <p class="muted">Choose what HDMI1 is for: live telemetry, photos and videos, a single program, a normal desktop, or a copy of HDMI0.</p>
+          </div>
+          <div class="inline-actions">
+            <span class="dirty-note" id="output-dirty-note" hidden>Unapplied changes</span>
+            <button class="btn-primary" id="btn-apply-output">Apply to HDMI1</button>
+          </div>
+        </div>
+
+        <div class="output-layout">
+          <div class="mode-list" id="output-mode-list" role="radiogroup" aria-label="Output mode"></div>
+          <div class="output-config" id="output-config"></div>
+          <aside class="output-monitor" aria-label="Live output">
+            <div class="monitor-head">
+              <h3>Live Output</h3>
+              <span class="mono-meta" id="monitor-status"></span>
+            </div>
+            <div class="monitor-screen" id="monitor-screen"></div>
+            <div class="monitor-section">
+              <div class="insp-section-title">Status</div>
+              <div class="monitor-process" id="monitor-process"></div>
+            </div>
+            <div class="monitor-section">
+              <div class="insp-section-title">Commands on the Raspberry Pi</div>
+              <pre class="code-box monitor-commands" id="monitor-commands"></pre>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Tab: Telemetry & PC Bridge -->
+      <section class="tab-panel" id="tab-telemetry">
+        <div class="panel-header-row">
+          <div>
+            <h2>Hardware Telemetry &amp; PC Bridge</h2>
+            <p class="muted">Monitor live Raspberry Pi 5 vitals or stream real-time NVIDIA GPU, CPU, and Spotify playback from your main PC.</p>
+          </div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="surface-block">
+            <h3>Active Sensor Bus</h3>
+            <div class="telemetry-table" id="live-telemetry-table"></div>
+          </div>
+
+          <div class="surface-block">
+            <h3>Connect Remote PC Agent</h3>
+            <p class="muted" style="margin-bottom: 12px">
+              Run this command on your Windows or Linux PC to stream live GPU/CPU telemetry and Now Playing tracks over LAN:
+            </p>
+            <pre class="code-box" id="pc-agent-cmd">python agents/pc_agent.py --host http://raspberrypi.local:5050</pre>
+
+            <h3 style="margin-top: 24px">Media Playback Simulator</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="sim-media-title">Track Title</label>
+                <input type="text" id="sim-media-title" value="Nightcall" />
+              </div>
+              <div class="field">
+                <label for="sim-media-artist">Artist</label>
+                <input type="text" id="sim-media-artist" value="Kavinsky" />
+              </div>
+            </div>
+            <div class="inline-actions" style="margin-top: 14px">
+              <button class="btn-primary" id="btn-sim-media-play">Broadcast Track</button>
+              <button class="btn-secondary" id="btn-sim-media-stop">Stop Playback</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/studio/studio.js"></script>
+</body>
+</html>

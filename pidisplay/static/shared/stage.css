@@ -1,0 +1,707 @@
+/* PiDisplay Shared Scene Stage & Widget Styles (Impeccable Edition) */
+
+.pd-stage {
+  --pd-scale: 1;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0a0c10;
+  color: #f3f1ec;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+
+.pd-fx-canvas,
+.pd-media-layer,
+.pd-widgets-layer,
+.pd-dimmer,
+.pd-power-curtain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pd-fx-canvas {
+  z-index: 0;
+  display: block;
+}
+
+.pd-media-layer {
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pd-bg-media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.pd-widgets-layer {
+  z-index: 2;
+}
+
+.pd-dimmer {
+  z-index: 50;
+  pointer-events: none;
+  transition: background 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pd-power-curtain {
+  z-index: 60;
+  background: #06070a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #6b7280;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: calc(13px * var(--pd-scale));
+  letter-spacing: 0.2em;
+  font-weight: 600;
+}
+
+.pd-power-curtain[hidden] {
+  display: none;
+}
+
+.pd-standby-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e5484d;
+  animation: pdPulse 2.2s infinite;
+}
+
+.pd-alert-overlay {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 55;
+  padding: 9px 22px;
+  border-radius: 8px;
+  background: rgba(185, 28, 28, 0.94);
+  border: 1px solid rgba(254, 202, 202, 0.6);
+  color: #fff;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 700;
+  font-size: calc(14px * var(--pd-scale));
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.pd-alert-overlay[hidden] {
+  display: none;
+}
+
+/* Transitions */
+.pd-trans-fade { animation: pdFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
+.pd-trans-slide { animation: pdSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+.pd-trans-zoom { animation: pdZoomIn 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+.pd-trans-glitch { animation: pdGlitch 0.28s steps(4); }
+
+@keyframes pdFadeIn {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+@keyframes pdSlideIn {
+  from { transform: translateX(5%); opacity: 0.25; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes pdZoomIn {
+  from { transform: scale(1.04); opacity: 0.25; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes pdGlitch {
+  0% { filter: contrast(1.4); transform: translateX(-6px); }
+  50% { filter: saturate(1.6); transform: translateX(6px); }
+  100% { filter: none; transform: translateX(0); }
+}
+@keyframes pdPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes pdSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Widgets */
+.pd-widget {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pd-widget.is-interactive {
+  cursor: grab;
+}
+
+.pd-widget.is-interactive:hover {
+  outline: 1.5px dashed rgba(240, 90, 40, 0.7);
+}
+
+.pd-widget.is-selected {
+  outline: 2px solid #f05a28 !important;
+  outline-offset: 2px;
+}
+
+.pd-widget-content {
+  width: 100%;
+  height: 100%;
+  padding: calc(14px * var(--pd-scale));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: calc(14px * var(--pd-scale) * var(--w-font-scale, 1));
+}
+
+.pd-resize-handle {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, transparent 45%, #f05a28 45%);
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+  z-index: 20;
+}
+
+.pd-widget.is-interactive:hover .pd-resize-handle,
+.pd-widget.is-selected .pd-resize-handle {
+  opacity: 1;
+}
+
+.w-title {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(235, 232, 224, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.w-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  text-align: center;
+}
+
+.w-muted {
+  color: rgba(180, 186, 198, 0.72);
+  font-size: 0.88em;
+}
+
+/* Clock */
+.w-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 0.3em;
+}
+
+.clock-time {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 3.4em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+}
+
+.w-clock-minimal .clock-time {
+  font-size: 4.3em;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+}
+
+.clock-sec {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.48em;
+  margin-left: 0.1em;
+  font-weight: 600;
+}
+
+.clock-ampm {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.32em;
+  margin-left: 0.3em;
+  opacity: 0.8;
+}
+
+.clock-date {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.82em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.flip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.flip-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.42) 50%, rgba(255, 255, 255, 0.03) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 0.18em 0.32em;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 3.1em;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.flip-card.flip-sec {
+  font-size: 2.0em;
+}
+
+.flip-sep {
+  font-size: 2.2em;
+  font-weight: 600;
+  opacity: 0.7;
+}
+
+/* Gauge */
+.w-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  width: 100%;
+}
+
+.gauge-svg-wrap {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gauge-svg {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.gauge-val {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.85em;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-unit {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.52em;
+  margin-left: 2px;
+  opacity: 0.8;
+}
+
+.gauge-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78em;
+  font-weight: 600;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sparkline */
+.w-spark {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+}
+
+.w-spark-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.spark-badges {
+  display: flex;
+  gap: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.78em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.spark-svg {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Cores */
+.w-cores {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 8px;
+}
+
+.cores-grid {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 0;
+}
+
+.core-col {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.core-track {
+  flex: 1;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 4px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.core-fill {
+  width: 100%;
+  border-radius: 4px;
+  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.core-lbl {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.64em;
+  color: rgba(220, 224, 232, 0.65);
+  font-weight: 600;
+}
+
+/* Media */
+.w-media {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  height: 100%;
+}
+
+.media-art,
+.media-disc {
+  height: 80%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.media-disc {
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: radial-gradient(circle at center, #222630 22%, #0e1016 68%, #161922 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.media-disc.spinning {
+  animation: pdSpin 6s linear infinite;
+}
+
+.media-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.media-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.66em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.media-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.media-dot.live {
+  opacity: 1;
+  animation: pdPulse 1.6s infinite;
+}
+
+.media-title {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.25em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-artist {
+  font-size: 0.86em;
+  color: rgba(220, 224, 232, 0.75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 52%;
+  padding-right: 4px;
+}
+
+.eq-bar {
+  width: 3.5px;
+  border-radius: 99px;
+  transition: height 0.18s ease;
+}
+
+/* Weather */
+.w-weather {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  gap: 0.8em;
+}
+
+.weather-left {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.weather-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.weather-svg {
+  width: 2.4em;
+  height: 2.4em;
+}
+
+.weather-temp {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 2.35em;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-temp span {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.48em;
+  opacity: 0.75;
+}
+
+.weather-cond {
+  font-size: 0.82em;
+  color: rgba(226, 232, 240, 0.76);
+  margin-top: 3px;
+}
+
+.weather-right {
+  text-align: right;
+}
+
+.weather-city {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.weather-meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.74em;
+  color: rgba(210, 216, 226, 0.75);
+  margin-top: 5px;
+}
+
+.weather-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Visualizer */
+.w-viz {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px;
+  height: 100%;
+  width: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.w-viz.viz-mirror {
+  align-items: center;
+}
+
+.viz-bar {
+  flex: 1;
+  border-radius: 999px;
+  transition: height 0.18s ease;
+}
+
+/* System Stats */
+.w-sys {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: center;
+  gap: calc(10px * var(--pd-scale));
+}
+
+.sys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sys-tag {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.64em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.sys-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+}
+
+.sys-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sys-cell span {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.62em;
+  letter-spacing: 0.08em;
+  color: rgba(185, 192, 204, 0.7);
+  font-weight: 600;
+}
+
+.sys-cell strong {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.88em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Banner */
+.w-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 1.3em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.banner-marquee span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: pdMarquee 14s linear infinite;
+}
+
+@keyframes pdMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+/* Image Widget */
+.w-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  display: block;
+}

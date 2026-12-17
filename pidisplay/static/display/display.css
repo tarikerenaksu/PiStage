@@ -1,0 +1,171 @@
+html, body, *, *::before, *::after {
+  cursor: none !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+}
+
+#canvas-root,
+#media-root,
+#slate-root {
+  position: fixed;
+  inset: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Page-level dimmer & power curtain for non-canvas modes */
+#page-dimmer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0);
+  transition: background 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#page-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #06070a;
+}
+
+/* Media player */
+.mp-root {
+  overflow: hidden;
+  background: #000;
+}
+
+.mp-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mp-layer.is-front {
+  opacity: 1;
+  z-index: 1;
+}
+
+.mp-root[data-transition="cut"] .mp-layer {
+  transition: none;
+}
+
+.mp-root[data-transition="slide"] .mp-layer {
+  transform: translateX(6%);
+}
+
+.mp-root[data-transition="slide"] .mp-layer.is-front {
+  transform: translateX(0);
+}
+
+.mp-media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.mp-kenburns {
+  animation: mpKenBurns linear forwards;
+  transform-origin: center;
+}
+
+@keyframes mpKenBurns {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.08) translate(var(--kb-x, 1%), var(--kb-y, -1%)); }
+}
+
+.mp-empty,
+.slate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vmin;
+  text-align: center;
+  color: #e9e6df;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  padding: 5vmin;
+  box-sizing: border-box;
+}
+
+.mp-empty strong,
+.slate-title {
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  font-size: clamp(13px, 5vmin, 44px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.mp-empty span,
+.slate-sub {
+  font-size: clamp(10px, 3vmin, 22px);
+  color: #a4abb8;
+  max-width: 60ch;
+}
+
+/* Slate shown for modes PiDisplay hands to another program (visible in previews/dev only) */
+.slate {
+  background: #0b0d12;
+}
+
+.slate-icon {
+  color: #f05a28;
+  margin-bottom: 0;
+}
+
+.slate-icon svg {
+  width: clamp(20px, 10vmin, 64px);
+  height: clamp(20px, 10vmin, 64px);
+}
+
+.slate-cmd {
+  margin-top: 1vmin;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: clamp(9px, 2.5vmin, 18px);
+  color: #cfd3da;
+  background: #14171e;
+  border: 1px solid #262b35;
+  border-radius: 6px;
+  padding: 0.45em 0.8em;
+  max-width: 92%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slate-note {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: clamp(8px, 2.2vmin, 14px);
+  color: #7d8594;
+}
+
+.reconnect-badge {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 99;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(15, 17, 23, 0.9);
+  border: 1px solid rgba(240, 90, 40, 0.45);
+  color: #f3f1ec;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
