@@ -118,7 +118,7 @@ html, body {
   max-width: 60ch;
 }
 
-/* Slate shown for modes PiDisplay hands to another program (visible in previews/dev only) */
+/* Slate shown for modes PiStage hands to another program (visible in previews/dev only) */
 .slate {
   background: #0b0d12;
 }

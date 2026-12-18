@@ -1,5 +1,5 @@
 /**
- * PiDisplay SignalRGB-style Canvas Effects Engine
+ * PiStage SignalRGB-style Canvas Effects Engine
  * 10 hardware-accelerated real-time generative shaders/effects.
  */
 

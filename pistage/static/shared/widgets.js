@@ -1,5 +1,5 @@
 /**
- * PiDisplay Modular Widget Renderer (Impeccable Craft Edition)
+ * PiStage Modular Widget Renderer (Impeccable Craft Edition)
  * Crisp vector iconography, tabular numeric precision, clean architectural hierarchy.
  */
 

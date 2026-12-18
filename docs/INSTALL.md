@@ -33,7 +33,7 @@ bash pi/install_pi.sh
    - `mpv` (hardware-accelerated video playback)
    - `unclutter`, `wmctrl`, `ddcutil` (X11 support and optional DDC/CI hardware brightness)
 2. Creates a `.venv` Python virtual environment inside the project directory and installs `requirements.txt`.
-3. Marks `pi/launch_hdmi2_kiosk.sh` as executable.
+3. Marks `pi/launch_hdmi1_kiosk.sh` as executable.
 4. Installs, enables, and starts `/etc/systemd/system/pistage-server.service`.
 
 When installation completes, your terminal displays the Control Deck URLs:
@@ -148,7 +148,7 @@ sudo systemctl daemon-reload
 rm -rf ~/PiStage
 ```
 
-*(Optionally remove the `<!-- PIDISPLAY:BEGIN -->` … `<!-- PIDISPLAY:END -->` section from `~/.config/labwc/rc.xml` and run `labwc --reconfigure`.)*
+*(Optionally remove the `<!-- PISTAGE:BEGIN -->` … `<!-- PISTAGE:END -->` section from `~/.config/labwc/rc.xml` and run `labwc --reconfigure`.)*
 
 ---
 
@@ -163,7 +163,7 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # Linux / macOS:      source .venv/bin/activate
 pip install -r requirements.txt
-python -m uvicorn pidisplay.server:app --reload --host 0.0.0.0 --port 5050
+python -m uvicorn pistage.server:app --reload --host 0.0.0.0 --port 5050
 ```
 
 Then visit `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display`.

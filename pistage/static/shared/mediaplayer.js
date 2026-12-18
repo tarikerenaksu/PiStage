@@ -1,5 +1,5 @@
 /**
- * PiDisplay fullscreen media player (Photo & Video mode, browser engine).
+ * PiStage fullscreen media player (Photo & Video mode, browser engine).
  * Double-buffered layers give clean crossfades; videos advance when they end,
  * photos after the configured duration. Optional slow Ken Burns pan for photos.
  */

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# PiDisplay — Chromium kiosk launcher for Raspberry Pi 5 (HDMI1 / HDMI0).
+# PiStage — Chromium kiosk launcher for Raspberry Pi 5 (HDMI1 / HDMI0).
 # Started and supervised by OutputManager for Telemetry Canvas, Photo & Video, and Web App modes.
 
 set -euo pipefail
 
-URL="${PIDISPLAY_URL:-http://127.0.0.1:5050/display}"
-TARGET_OUTPUT="${PIDISPLAY_OUTPUT:-HDMI-A-2}"
-PROFILE="${PIDISPLAY_PROFILE:-display}"
-APP_CLASS="${PIDISPLAY_CLASS:-pidisplay-display}"
-PROFILE_DIR="${HOME}/.cache/pidisplay-kiosk-${PROFILE}"
+URL="${PISTAGE_URL:-http://127.0.0.1:5050/display}"
+TARGET_OUTPUT="${PISTAGE_OUTPUT:-HDMI-A-2}"
+PROFILE="${PISTAGE_PROFILE:-display}"
+APP_CLASS="${PISTAGE_CLASS:-pistage-display}"
+PROFILE_DIR="${HOME}/.cache/pistage-kiosk-${PROFILE}"
 mkdir -p "${PROFILE_DIR}"
 
 if [[ "${URL}" == http://127.0.0.1:5050* ]]; then
@@ -64,7 +64,7 @@ fi
 CHROME_BIN="chromium"
 command -v chromium-browser >/dev/null 2>&1 && CHROME_BIN="chromium-browser"
 
-echo "[PiDisplay kiosk] ${CHROME_BIN} → ${URL} on ${TARGET_OUTPUT} at ${POS_X},${POS_Y} (${WIDTH}x${HEIGHT})"
+echo "[PiStage kiosk] ${CHROME_BIN} → ${URL} on ${TARGET_OUTPUT} at ${POS_X},${POS_Y} (${WIDTH}x${HEIGHT})"
 
 exec "${CHROME_BIN}" \
   --user-data-dir="${PROFILE_DIR}" \

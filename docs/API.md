@@ -9,14 +9,14 @@ This document describes **PiStage**'s internal architecture, Wayland (`labwc`) /
 PiStage runs on Raspberry Pi 5 as a single FastAPI + Uvicorn service (`pistage-server.service`, port `5050`) composed of three core layers:
 
 1. **Web Control Deck (`/studio`) & Fullscreen Renderer (`/display`):**
-   - Zero frontend build step (no Node.js/npm required); vanilla ES modules in `pidisplay/static/` are served directly by FastAPI.
+   - Zero frontend build step (no Node.js/npm required); vanilla ES modules in `pistage/static/` are served directly by FastAPI.
    - Real-time synchronization between `/studio` and `/display` runs over WebSockets (`/ws/studio`, `/ws/display`, `/ws/preview`).
-2. **Output Supervisor (`pidisplay/output_manager.py`):**
+2. **Output Supervisor (`pistage/output_manager.py`):**
    - Manages the process lifecycle of all 5 output modes (`canvas`, `media`, `app`, `desktop`, `mirror`).
-   - On Wayland (`labwc`), injects only a delimited `<!-- PIDISPLAY:BEGIN -->` … `<!-- PIDISPLAY:END -->` block into `~/.config/labwc/rc.xml` (supporting both `<openbox_config>` and `<labwc_config>` roots) and reloads via `labwc --reconfigure`.
+   - On Wayland (`labwc`), injects only a delimited `<!-- PISTAGE:BEGIN -->` … `<!-- PISTAGE:END -->` block into `~/.config/labwc/rc.xml` (supporting both `<openbox_config>` and `<labwc_config>` roots) and reloads via `labwc --reconfigure`.
    - Registers the emergency desktop recovery hotkey (`Ctrl + Alt + Shift + BackSpace`) in `labwc`.
    - When `hide_cursor` is enabled, runs a Wayland cursor-guard loop (`_sync_cursor_guard` using `wlrctl pointer move`) or `unclutter` on X11, plus deterministic post-map fullscreen enforcement for native apps.
-3. **Display & Mode Controller (`pidisplay/hdmi_control.py`, `pidisplay/modes.py`, `pidisplay/window_control.py`):**
+3. **Display & Mode Controller (`pistage/hdmi_control.py`, `pistage/modes.py`, `pistage/window_control.py`):**
    - Maps Raspberry Pi 5 physical port labels (`HDMI0`, `HDMI1`) to Linux KMS connectors (`HDMI-A-1`, `HDMI-A-2`; X11: `HDMI-1`, `HDMI-2`) and filters virtual `NOOP-*`/`HEADLESS-*` outputs.
    - Uses `wlopm --on/--off` for Wayland display power (avoiding `labwc`/`wayvnc` `NOOP-1` CRTC lockouts), `wlr-randr` for modes/transforms/positioning, and `grim -t png` for live output snapshots.
    - `modes.py` merges live monitor EDID modes with a 70+ global mode catalog (bar/round/small HDMI panels, VESA DMT, CTA-861 PAL/NTSC/4K, ultrawides) and computes **VESA CVT-RB v1** timings validated against Raspberry Pi 5's 600 MHz pixel-clock ceiling.

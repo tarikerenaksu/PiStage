@@ -1,4 +1,4 @@
-"""Persistent JSON state store for PiDisplay scenes, display settings, rules, and media."""
+"""Persistent JSON state store for PiStage scenes, display settings, rules, and media."""
 
 from __future__ import annotations
 

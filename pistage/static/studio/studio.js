@@ -1,5 +1,5 @@
 /**
- * PiDisplay Studio Controller (Impeccable Broadcast Reference Deck Edition)
+ * PiStage Studio Controller (Impeccable Broadcast Reference Deck Edition)
  */
 
 import { EFFECT_CATALOG, EffectsRenderer } from "/static/shared/effects.js";

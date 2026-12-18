@@ -92,7 +92,7 @@ def upload_project(sftp: paramiko.SFTPClient, remote_root: str) -> int:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Deploy PiDisplay to Raspberry Pi 5 via SSH.")
+    parser = argparse.ArgumentParser(description="Deploy PiStage to Raspberry Pi 5 via SSH.")
     parser.add_argument("--host", help="Raspberry Pi IP or hostname (e.g. raspberrypi.local)")
     parser.add_argument("--user", default="pi", help="SSH username (default: pi)")
     parser.add_argument("--password", default="raspberry", help="SSH password (default: raspberry)")
@@ -101,7 +101,7 @@ def main() -> None:
 
     host = args.host
     if not host:
-        print("[PiDisplay Deploy] Scanning local network for Raspberry Pi SSH...")
+        print("[PiStage Deploy] Scanning local network for Raspberry Pi SSH...")
         hosts = discover_ssh_hosts()
         if not hosts:
             print("❌ No SSH devices found on the current subnet.")
@@ -109,11 +109,11 @@ def main() -> None:
             print("   and SSH is enabled, then re-run with: python deploy_to_pi.py --host <PI_IP>")
             sys.exit(1)
         host = hosts[0]
-        print(f"[PiDisplay Deploy] Found SSH host(s): {hosts} -> using {host}")
+        print(f"[PiStage Deploy] Found SSH host(s): {hosts} -> using {host}")
 
     client = paramiko.SSHClient()
     client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    print(f"[PiDisplay Deploy] Connecting to {args.user}@{host}:{args.port}...")
+    print(f"[PiStage Deploy] Connecting to {args.user}@{host}:{args.port}...")
     client.connect(hostname=host, port=args.port, username=args.user, password=args.password, timeout=10)
 
     sftp = client.open_sftp()

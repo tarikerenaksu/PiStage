@@ -125,7 +125,7 @@ The following files are generated at runtime and excluded from git:
 ```text
 data/state.json                             # Active output mode, scenes, display config, and automation rules
 data/media/                                 # Uploaded photos, GIFs, and video files
-~/.config/labwc/rc.xml                      # Managed PIDISPLAY:BEGIN / END window rule block on Wayland
+~/.config/labwc/rc.xml                      # Managed PISTAGE:BEGIN / END window rule block on Wayland
 /etc/systemd/system/pistage-server.service  # Systemd service unit
 ```
 
@@ -140,7 +140,7 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # Linux / macOS:      source .venv/bin/activate
 pip install -r requirements.txt
-python -m uvicorn pidisplay.server:app --reload --host 0.0.0.0 --port 5050
+python -m uvicorn pistage.server:app --reload --host 0.0.0.0 --port 5050
 ```
 
 Open `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display`. For architecture details and the full REST/WebSocket specification, see [`docs/API.md`](docs/API.md).
@@ -151,7 +151,7 @@ Open `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display`. For arc
 
 ```text
 .
-├── pidisplay/
+├── pistage/
 │   ├── server.py                # FastAPI server, WebSocket hub, automation engine, and weather proxy
 │   ├── output_manager.py        # 5-mode output supervisor, Wayland cursor guard, and labwc rules
 │   ├── hdmi_control.py          # Wayland (wlr-randr/wlopm/grim), X11 (xrandr), and ddcutil controller
@@ -166,7 +166,7 @@ Open `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display`. For arc
 │       └── shared/              # Compositor engine, widgets, 10 shaders, media player, and SVG icons
 ├── pi/
 │   ├── install_pi.sh            # One-command Raspberry Pi 5 installer and systemd service setup
-│   └── launch_hdmi2_kiosk.sh    # HDMI1 geometry resolver and Chromium kiosk launcher
+│   └── launch_hdmi1_kiosk.sh    # HDMI1 geometry resolver and Chromium kiosk launcher
 ├── agents/
 │   └── pc_agent.py              # Windows / Linux PC telemetry and Now Playing bridge agent
 ├── deploy_to_pi.py              # Automated LAN SSH/SFTP deployer

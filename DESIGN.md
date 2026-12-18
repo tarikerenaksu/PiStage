@@ -30,7 +30,7 @@ Explicit matte anodized elevation steps — never inverted light themes or zero-
 
 ## Iconography
 - **Zero emojis or Unicode symbols as UI icons.**
-- Unified 16–20px inline SVG icon set (`pidisplay/static/shared/icons.js`) drawn on a 24×24 grid with consistent `1.75px` round-cap stroke.
+- Unified 16–20px inline SVG icon set (`pistage/static/shared/icons.js`) drawn on a 24×24 grid with consistent `1.75px` round-cap stroke.
 
 ## Signature Move
 **Calibrated Reference Viewport:** The HDMI-A-2 canvas preview sits inside an optical reference frame with precision corner registration ticks, live pixel-geometry telemetry, and a physical tally indicator reflecting real WebSocket display lock.

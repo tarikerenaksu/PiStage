@@ -1,4 +1,4 @@
-"""PiDisplay FastAPI server: real-time WebSocket hub, REST API, automation rule engine, and weather proxy."""
+"""PiStage FastAPI server: real-time WebSocket hub, REST API, automation rule engine, and weather proxy."""
 
 from __future__ import annotations
 
@@ -675,7 +675,7 @@ async def websocket_endpoint(ws: WebSocket, role: str):
 def run() -> None:
     import uvicorn
 
-    uvicorn.run("pidisplay.server:app", host="0.0.0.0", port=5050, reload=False)
+    uvicorn.run("pistage.server:app", host="0.0.0.0", port=5050, reload=False)
 
 
 if __name__ == "__main__":

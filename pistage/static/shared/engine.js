@@ -1,5 +1,5 @@
 /**
- * PiDisplay Unified Scene Compositor
+ * PiStage Unified Scene Compositor
  * Renders identical scenes on both HDMI-A-2 (/display) and Studio WYSIWYG preview (/studio).
  */
 

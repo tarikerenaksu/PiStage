@@ -1,5 +1,5 @@
 /**
- * PiDisplay Unified Vector Icon Library
+ * PiStage Unified Vector Icon Library
  * Consistent 24x24 geometric grid, 1.75px stroke, round joins/caps.
  * Replaces all Unicode/emoji UI glyphs per Impeccable craft standards.
  */

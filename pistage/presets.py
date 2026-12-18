@@ -1,4 +1,4 @@
-"""Built-in SignalRGB-grade scene presets and automation rules for PiDisplay."""
+"""Built-in SignalRGB-grade scene presets and automation rules for PiStage."""
 
 from copy import deepcopy
 from typing import Any, Dict, List

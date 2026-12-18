@@ -14,7 +14,7 @@ from typing import Any, Dict, List
 from .hdmi_control import HDMIController
 
 IGNORED_TITLES = {"", "Program Manager", "Default IME", "MSCTFIME UI"}
-IGNORED_APP_IDS = {"pistage-display", "pistage-web", "pidisplay-display", "pidisplay-web", "wf-panel-pi", "waybar", "panel"}
+IGNORED_APP_IDS = {"pistage-display", "pistage-web", "wf-panel-pi", "waybar", "panel"}
 
 
 def _list_wayland(hdmi: HDMIController) -> Dict[str, Any]:
@@ -36,7 +36,7 @@ def _list_wayland(hdmi: HDMIController) -> Dict[str, Any]:
         app_id, title = line.split(":", 1)
         app_id = app_id.strip()
         title = title.strip()
-        if not title or app_id.lower() in IGNORED_APP_IDS or "PiDisplay — HDMI1" in title:
+        if not title or app_id.lower() in IGNORED_APP_IDS or "PiStage — HDMI1" in title:
             continue
         windows.append({
             "id": f"wl-{idx}-{app_id}",
@@ -68,7 +68,7 @@ def _list_x11(hdmi: HDMIController) -> Dict[str, Any]:
         wid, _desk, wm_class, _host, title = parts
         app_id = wm_class.split(".")[0].strip()
         title = title.strip()
-        if not title or app_id.lower() in IGNORED_APP_IDS or "PiDisplay — HDMI1" in title:
+        if not title or app_id.lower() in IGNORED_APP_IDS or "PiStage — HDMI1" in title:
             continue
         windows.append({
             "id": wid,
@@ -102,7 +102,7 @@ def _list_windows_dev() -> Dict[str, Any]:
             buf = ctypes.create_unicode_buffer(length + 1)
             user32.GetWindowTextW(hwnd, buf, length + 1)
             title = buf.value.strip()
-            if title in IGNORED_TITLES or "PiDisplay — HDMI1" in title:
+            if title in IGNORED_TITLES or "PiStage — HDMI1" in title:
                 return True
 
             pid = wintypes.DWORD()

@@ -123,7 +123,7 @@ class HDMIController:
         for o in outputs:
             norm = o["name"].replace("HDMI-", "HDMI-A-") if not o["name"].startswith("HDMI-A-") and o["name"].startswith("HDMI-") else o["name"]
             o["port"] = physical_port_label(o["name"])
-            o["role"] = "PiDisplay target" if norm == target or o["name"] == target else "Primary desktop"
+            o["role"] = "PiStage target" if norm == target or o["name"] == target else "Primary desktop"
         return {"backend": backend, "session": kind, "outputs": outputs}
 
     @staticmethod
@@ -352,10 +352,10 @@ class HDMIController:
         tokens.append(arg)
         new_line = " ".join(tokens) + "\n"
         try:
-            subprocess.run(["sudo", "-n", "cp", str(path), f"{path}.pidisplay.bak"], check=True, timeout=5)
+            subprocess.run(["sudo", "-n", "cp", str(path), f"{path}.pistage.bak"], check=True, timeout=5)
             subprocess.run(["sudo", "-n", "tee", str(path)], input=new_line, text=True, check=True,
                            stdout=subprocess.DEVNULL, timeout=5)
         except Exception as exc:
             return {"ok": False, "kernel_arg": arg,
                     "message": f"Needs passwordless sudo to edit {path} ({exc}). Add `{arg}` manually."}
-        return {"ok": True, "kernel_arg": arg, "message": f"Saved to {path} (backup: {path}.pidisplay.bak). Reboot to apply."}
+        return {"ok": True, "kernel_arg": arg, "message": f"Saved to {path} (backup: {path}.pistage.bak). Reboot to apply."}

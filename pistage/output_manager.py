@@ -5,7 +5,7 @@ Each mode decides what physically runs on the second HDMI port:
   canvas   Telemetry canvas scenes (Chromium kiosk -> /display)
   media    Photos / videos / slideshow (browser renderer, or mpv with hardware decoding)
   app      One web page or native program fullscreen, cursor kept off the screen
-  desktop  Plain extended desktop (PiDisplay releases the output)
+  desktop  Plain extended desktop (PiStage releases the output)
   mirror   1:1 copy of HDMI-A-1 (layout overlap, wl-mirror, or xrandr --same-as)
 
 The manager owns the long-running process, restarts it if it crashes, and waits for the
@@ -36,12 +36,12 @@ MODE_LABELS = {
 }
 
 APP_PRESETS: List[Dict[str, Any]] = [
-    {"id": "custom-web", "name": "Custom web page", "kind": "web", "url": "https://", "identifier": "pidisplay-web"},
+    {"id": "custom-web", "name": "Custom web page", "kind": "web", "url": "https://", "identifier": "pistage-web"},
     {"id": "home-assistant", "name": "Home Assistant dashboard", "kind": "web",
-     "url": "http://homeassistant.local:8123/lovelace/0", "identifier": "pidisplay-web"},
+     "url": "http://homeassistant.local:8123/lovelace/0", "identifier": "pistage-web"},
     {"id": "grafana", "name": "Grafana dashboard (kiosk)", "kind": "web",
-     "url": "http://localhost:3000/dashboards?kiosk", "identifier": "pidisplay-web"},
-    {"id": "windy", "name": "Windy weather radar", "kind": "web", "url": "https://www.windy.com", "identifier": "pidisplay-web"},
+     "url": "http://localhost:3000/dashboards?kiosk", "identifier": "pistage-web"},
+    {"id": "windy", "name": "Windy weather radar", "kind": "web", "url": "https://www.windy.com", "identifier": "pistage-web"},
     {"id": "vlc", "name": "VLC media player", "kind": "native", "command": "vlc --fullscreen --no-video-title-show --mouse-hide-timeout=0",
      "identifier": "vlc", "force_fullscreen": True},
     {"id": "kodi", "name": "Kodi media center", "kind": "native", "command": "kodi --standalone",
@@ -55,10 +55,14 @@ APP_PRESETS: List[Dict[str, Any]] = [
 ]
 
 BROWSER_PLAYABLE = {"image", "gif", "video"}
-LABWC_BEGIN = "<!-- PIDISPLAY:BEGIN (managed by PiDisplay, edits here are overwritten) -->"
-LABWC_END = "<!-- PIDISPLAY:END -->"
-LABWC_KB_BEGIN = "<!-- PIDISPLAY-KB:BEGIN (managed by PiDisplay) -->"
-LABWC_KB_END = "<!-- PIDISPLAY-KB:END -->"
+LABWC_BEGIN = "<!-- PISTAGE:BEGIN (managed by PiStage, edits here are overwritten) -->"
+LABWC_END = "<!-- PISTAGE:END -->"
+LABWC_KB_BEGIN = "<!-- PISTAGE-KB:BEGIN (managed by PiStage) -->"
+LABWC_KB_END = "<!-- PISTAGE-KB:END -->"
+_LEGACY_LABWC_MARKERS = (
+    ("<!-- PIDISPLAY:BEGIN (managed by PiDisplay, edits here are overwritten) -->", "<!-- PIDISPLAY:END -->"),
+    ("<!-- PIDISPLAY-KB:BEGIN (managed by PiDisplay) -->", "<!-- PIDISPLAY-KB:END -->"),
+)
 
 
 def _fmt(cmd: List[str]) -> str:
@@ -71,7 +75,7 @@ class OutputManager:
         self.base_dir = base_dir
         self.media_dir = media_dir
         self.port = port
-        self.kiosk_script = base_dir / "pi" / "launch_hdmi2_kiosk.sh"
+        self.kiosk_script = base_dir / "pi" / "launch_hdmi1_kiosk.sh"
         self.log_path = media_dir.parent / "output.log"
         self.simulated = not hdmi.is_linux
 
@@ -329,8 +333,8 @@ class OutputManager:
         if mode == "canvas":
             self._spawn_kiosk(plan, f"http://127.0.0.1:{self.port}/display", "display")
             plan["oneshot"].append({
-                "label": f"labwc window rule: pidisplay-display → {target}",
-                "fn": lambda: self._ensure_labwc_rules(target, "pidisplay-display", False, hide_cursor),
+                "label": f"labwc window rule: pistage-display → {target}",
+                "fn": lambda: self._ensure_labwc_rules(target, "pistage-display", False, hide_cursor),
             })
             plan["summary"] = "Telemetry canvas in Chromium kiosk"
         elif mode == "media":
@@ -364,10 +368,10 @@ class OutputManager:
     def _spawn_kiosk(self, plan: Dict[str, Any], url: str, profile: str, app_class: str = "pistage-display") -> None:
         plan["spawn"] = ["bash", str(self.kiosk_script)]
         plan["spawn_env"] = {
-            "PIDISPLAY_URL": url,
-            "PIDISPLAY_PROFILE": profile,
-            "PIDISPLAY_CLASS": app_class,
-            "PIDISPLAY_OUTPUT": plan["snapshot_target"],
+            "PISTAGE_URL": url,
+            "PISTAGE_PROFILE": profile,
+            "PISTAGE_CLASS": app_class,
+            "PISTAGE_OUTPUT": plan["snapshot_target"],
         }
 
     def _plan_media(self, plan: Dict[str, Any], media: Dict[str, Any], library: List[Dict[str, Any]], target: str, hide_cursor: bool, need: Callable) -> None:
@@ -733,6 +737,17 @@ class OutputManager:
         self._state = "idle"
 
     @staticmethod
+    def _strip_labwc_block(text: str, begin: str, end: str) -> str:
+        if begin in text and end in text:
+            start = text.index(begin)
+            start = text.rfind("\n", 0, start)
+            if start < 0:
+                start = 0
+            stop = text.index(end) + len(end)
+            return text[:start] + text[stop:]
+        return text
+
+    @staticmethod
     def _inject_labwc_section(text: str, section: str, begin: str, end: str, block: str) -> str:
         """Inserts or replaces a managed XML block inside either <openbox_config> or <labwc_config>."""
         if begin in text and end in text:
@@ -757,13 +772,14 @@ class OutputManager:
             f'    <windowRule title="PiStage — HDMI1*"><action name="MoveToOutput" output="{target}"/>{hc}</windowRule>',
             f'    <windowRule identifier="pistage-*"><action name="MoveToOutput" output="{target}"/>{hc}</windowRule>',
         ]
-        if identifier and not identifier.startswith(("pistage-", "pidisplay-")):
+        if identifier and not identifier.startswith("pistage-"):
             dec = ' serverDecoration="no"' if fullscreen else ""
             # Pin to target output & optionally hide cursor; deterministic fullscreen is applied post-map via wlrctl
             rules.append(f'    <windowRule identifier="{identifier}"{dec}><action name="MoveToOutput" output="{target}"/>{hc}</windowRule>')
         block = "\n".join([f"    {LABWC_BEGIN}", *rules, f"    {LABWC_END}"])
 
         text = rc.read_text(encoding="utf-8") if rc.exists() else '<?xml version="1.0"?>\n<openbox_config xmlns="http://openbox.org/3.4/rc">\n</openbox_config>\n'
+        text = self._strip_labwc_block(text, *_LEGACY_LABWC_MARKERS[0])
         text = self._inject_labwc_section(text, "windowRules", LABWC_BEGIN, LABWC_END, block)
         rc.write_text(text, encoding="utf-8")
         if shutil.which("labwc"):
@@ -775,14 +791,10 @@ class OutputManager:
         rc = Path.home() / ".config/labwc/rc.xml"
         if not rc.exists():
             return
-        text = rc.read_text(encoding="utf-8")
-        if LABWC_BEGIN in text and LABWC_END in text:
-            start = text.index(LABWC_BEGIN)
-            start = text.rfind("\n", 0, start)
-            if start < 0:
-                start = 0
-            stop = text.index(LABWC_END) + len(LABWC_END)
-            text = text[:start] + text[stop:]
+        orig = rc.read_text(encoding="utf-8")
+        text = self._strip_labwc_block(orig, LABWC_BEGIN, LABWC_END)
+        text = self._strip_labwc_block(text, *_LEGACY_LABWC_MARKERS[0])
+        if text != orig:
             rc.write_text(text, encoding="utf-8")
             if shutil.which("labwc"):
                 subprocess.run(["labwc", "--reconfigure"], env=self.hdmi.session_env(), timeout=5,
@@ -802,6 +814,7 @@ class OutputManager:
             f"    {LABWC_KB_END}",
         ])
         text = rc.read_text(encoding="utf-8") if rc.exists() else '<?xml version="1.0"?>\n<openbox_config xmlns="http://openbox.org/3.4/rc">\n</openbox_config>\n'
+        text = self._strip_labwc_block(text, *_LEGACY_LABWC_MARKERS[1])
         text = self._inject_labwc_section(text, "keyboard", LABWC_KB_BEGIN, LABWC_KB_END, block)
         rc.write_text(text, encoding="utf-8")
         if shutil.which("labwc"):

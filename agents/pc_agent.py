@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PiDisplay PC Telemetry & Media Bridge Agent
+PiStage PC Telemetry & Media Bridge Agent
 Run on your Windows or Linux PC to stream live CPU, NVIDIA GPU, RAM, Disk,
 Network, and Media (Now Playing) telemetry to your Raspberry Pi 5 HDMI-A-2 screen.
 
@@ -80,8 +80,8 @@ def read_windows_media() -> Dict[str, Any] | None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Stream PC telemetry to PiDisplay on Raspberry Pi 5.")
-    parser.add_argument("--host", default="http://raspberrypi.local:5050", help="PiDisplay server URL")
+    parser = argparse.ArgumentParser(description="Stream PC telemetry to PiStage on Raspberry Pi 5.")
+    parser.add_argument("--host", default="http://raspberrypi.local:5050", help="PiStage server URL")
     parser.add_argument("--interval", type=float, default=1.0, help="Push interval in seconds (default: 1.0)")
     args = parser.parse_args()
 
@@ -92,8 +92,8 @@ def main() -> None:
     last_ts = time.monotonic()
     psutil.cpu_percent(interval=None, percpu=True)
 
-    print(f"[PiDisplay PC Agent] Streaming telemetry from {model} -> {endpoint}")
-    print(f"[PiDisplay PC Agent] NVIDIA NVML: {'Enabled' if NVML_OK else 'Unavailable'}")
+    print(f"[PiStage PC Agent] Streaming telemetry from {model} -> {endpoint}")
+    print(f"[PiStage PC Agent] NVIDIA NVML: {'Enabled' if NVML_OK else 'Unavailable'}")
 
     session = requests.Session()
     while True:
@@ -153,10 +153,10 @@ def main() -> None:
 
             session.post(endpoint, json=payload, timeout=2.5)
         except KeyboardInterrupt:
-            print("\n[PiDisplay PC Agent] Stopped.")
+            print("\n[PiStage PC Agent] Stopped.")
             break
         except Exception as exc:
-            print(f"[PiDisplay PC Agent] Waiting for server ({exc})...")
+            print(f"[PiStage PC Agent] Waiting for server ({exc})...")
         time.sleep(max(0.25, args.interval))
 
 

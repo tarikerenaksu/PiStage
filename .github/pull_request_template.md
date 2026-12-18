@@ -11,7 +11,7 @@ Describe what this pull request changes and why.
 
 ## Testing
 
-- [ ] Tested locally in simulation mode (`uvicorn pidisplay.server:app`)
+- [ ] Tested locally in simulation mode (`uvicorn pistage.server:app`)
 - [ ] Tested on real Raspberry Pi 5 hardware (Wayland `labwc` / X11)
 - [ ] Updated documentation (`README.md`, `docs/INSTALL.md`, `docs/API.md`) if applicable
 

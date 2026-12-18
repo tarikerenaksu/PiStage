@@ -21,7 +21,7 @@ python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
 # Linux / macOS:      source .venv/bin/activate
 pip install -r requirements.txt
-python -m uvicorn pidisplay.server:app --reload --host 0.0.0.0 --port 5050
+python -m uvicorn pistage.server:app --reload --host 0.0.0.0 --port 5050
 ```
 
 Open `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display` to test changes locally in simulation mode, or deploy to a Raspberry Pi 5 using `deploy_to_pi.py`.
