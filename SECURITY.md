@@ -14,14 +14,15 @@ Never commit, share, or post in issues or pull requests:
 
 - Raspberry Pi SSH passwords or private keys;
 - Wi-Fi credentials or local router configurations;
+- `data/auth.json` (contains your password hash and session signing key);
 - personal media files or `data/state.json` dumps containing private URLs or commands;
 - local network topologies or public IP addresses.
 
 ## Security Design Notes
 
 - Privileged endpoints (output process supervision, window casting, HDMI mode changes, `/boot/firmware/cmdline.txt` writes, and live screen snapshots) are guarded by `_require_local_network()`, which rejects non-loopback and non-private (non-RFC 1918 / non-link-local) client IP addresses.
-- Because the Control Deck does not include a separate authentication layer, anyone on the same local network who can reach port `5050` can control `HDMI1` outputs and launch applications on the Raspberry Pi. Never port-forward port `5050` or expose it behind an unauthenticated public reverse proxy.
-- If you need remote access outside your LAN, use a private VPN tunnel (such as WireGuard or Tailscale) or an SSH local port forward (`ssh -L 5050:127.0.0.1:5050 pi@<PI_IP>`).
+- **Optional Password Protection:** You can enable a dashboard password under **Telemetry & PC → Dashboard Security**. Passwords are stored exclusively in `data/auth.json` (`chmod 600`, excluded from git) hashed with PBKDF2-HMAC-SHA256 (200,000 iterations + per-password random salt), never returned by any API endpoint, and protected by per-IP login rate limiting and signed `HttpOnly` `SameSite=Lax` cookies.
+- Even with password protection enabled, PiStage serves plaintext HTTP on port `5050` and is intended strictly for trusted LANs. Never port-forward port `5050` directly to the internet; use a VPN (WireGuard/Tailscale) or SSH tunnel (`ssh -L 5050:127.0.0.1:5050 pi@<PI_IP>`) for remote access.
 
 ## Reporting a Vulnerability
 

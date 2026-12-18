@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PiStage — Unlock Control Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+  <style>
+    :root {
+      --bg-0: oklch(13% 0.006 255);
+      --bg-1: oklch(17% 0.008 255);
+      --bg-2: oklch(21% 0.009 255);
+      --border: oklch(28% 0.01 255);
+      --border-strong: oklch(36% 0.012 255);
+      --text-0: oklch(95% 0.005 255);
+      --text-1: oklch(74% 0.01 255);
+      --text-2: oklch(56% 0.01 255);
+      --accent: #f05a28;
+      --accent-hover: #ff6d3d;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(640px 420px at 50% 18%, rgba(240, 90, 40, 0.10), transparent 70%),
+        var(--bg-0);
+      color: var(--text-0);
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #0e1014;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-top: 2px;
+    }
+
+    h1 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+
+    .lead {
+      font-size: 13px;
+      color: var(--text-1);
+      margin: 0 0 20px;
+      line-height: 1.45;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-1);
+      letter-spacing: 0.02em;
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text-0);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 14px;
+      padding: 11px 44px 11px 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(240, 90, 40, 0.18);
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: 0;
+      color: var(--text-2);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+    }
+
+    .pw-toggle:hover { color: var(--text-0); }
+
+    .error-msg {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      margin-bottom: 14px;
+    }
+
+    .btn-submit {
+      width: 100%;
+      border: 0;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #0e1014;
+      font-family: "IBM Plex Sans", sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 16px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-submit:hover { background: var(--accent-hover); }
+    .btn-submit:disabled { opacity: 0.6; cursor: wait; }
+
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    .footer-note code {
+      font-family: "IBM Plex Mono", monospace;
+      color: var(--text-1);
+    }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="4" width="19" height="13" rx="2"/>
+          <path d="M8 20.5h8M12 17v3.5"/>
+          <circle cx="17.5" cy="8" r="1.4" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">PiStage</div>
+        <div class="brand-sub">Raspberry Pi 5 · HDMI1 Control Deck</div>
+      </div>
+    </div>
+
+    <h1>Unlock Control Deck</h1>
+    <p class="lead">Enter your dashboard password to manage HDMI1 outputs, display modes, and scenes.</p>
+
+    <form id="login-form">
+      <div class="field">
+        <label for="pw-input">Password</label>
+        <div class="pw-wrap">
+          <input id="pw-input" type="password" autocomplete="current-password" placeholder="Enter password" required autofocus />
+          <button type="button" class="pw-toggle" id="btn-toggle-pw" aria-label="Show password" title="Show / Hide password">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="error-msg" id="login-error" hidden></div>
+
+      <button type="submit" class="btn-submit" id="btn-submit">Unlock PiStage</button>
+    </form>
+
+    <div class="footer-note">
+      Forgot your password? Remove <code>~/PiStage/data/auth.json</code> via SSH and restart <code>pistage-server.service</code>.
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById("login-form");
+    const pwInput = document.getElementById("pw-input");
+    const errEl = document.getElementById("login-error");
+    const submitBtn = document.getElementById("btn-submit");
+    const toggleBtn = document.getElementById("btn-toggle-pw");
+
+    toggleBtn.addEventListener("click", () => {
+      const showing = pwInput.type === "text";
+      pwInput.type = showing ? "password" : "text";
+      toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      pwInput.focus();
+    });
+
+    const params = new URLSearchParams(location.search);
+    const rawNext = params.get("next") || "/studio";
+    const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/studio";
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errEl.hidden = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Verifying…";
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwInput.value }),
+        });
+        if (!res.ok) {
+          let detail = "Invalid password";
+          try {
+            const j = await res.json();
+            if (j?.detail) detail = j.detail;
+          } catch {}
+          errEl.textContent = detail;
+          errEl.hidden = false;
+          pwInput.select();
+          return;
+        }
+        window.location.href = safeNext;
+      } catch {
+        errEl.textContent = "Could not reach PiStage server.";
+        errEl.hidden = false;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock PiStage";
+      }
+    });
+  </script>
+</body>
+</html>

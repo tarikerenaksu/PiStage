@@ -26,7 +26,7 @@ PiStage runs on Raspberry Pi 5 as a single FastAPI + Uvicorn service (`pistage-s
 ## Security Model
 
 - All privileged endpoints (launching processes, casting/returning desktop windows, changing HDMI modes, writing `/boot/firmware/cmdline.txt`, and capturing screenshots) enforce `_require_local_network()`, allowing only **loopback and private/link-local LAN clients (RFC 1918)**.
-- There is no user login screen; PiStage must only be run on trusted local networks.
+- **Optional Dashboard Password (`pistage/auth.py`):** When enabled, passwords are stored in `data/auth.json` (`chmod 600`) using PBKDF2-HMAC-SHA256 (200,000 iterations + 16-byte random salt). Browser sessions use signed `HttpOnly` `SameSite=Lax` cookies (`pistage_session`), while `/display`, `/ws/display`, and `POST /api/output/release` remain loopback-exempt so the local Raspberry Pi kiosk and recovery hotkey never break. `POST /api/telemetry/push` and `POST /api/media/now-playing` also accept an `X-PiStage-Password` header for `agents/pc_agent.py`.
 
 ---
 
@@ -35,12 +35,22 @@ PiStage runs on Raspberry Pi 5 as a single FastAPI + Uvicorn service (`pistage-s
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/` | Redirects to `/studio` |
+| `GET` | `/login` | Password unlock screen (redirects to `/studio` when auth is disabled or already authenticated) |
 | `GET` | `/studio` | PiStage Web Control Deck |
 | `GET` | `/display` | Fullscreen `HDMI1` renderer (`?preview=1` enables muted preview mode) |
 
 ---
 
 ## REST API Endpoints
+
+### Authentication
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/auth/status` | Returns `{enabled, authenticated, session_days}` (never returns password hashes or secrets) |
+| `POST` | `/api/auth/login` | Verifies `{password}`, applies per-IP rate limiting, and sets the signed `HttpOnly` `pistage_session` cookie |
+| `POST` | `/api/auth/logout` | Clears the `pistage_session` cookie |
+| `POST` | `/api/auth/password` | Enables, changes, or disables dashboard password protection (`action`: `enable` / `change` / `disable`) *(LAN-restricted)* |
 
 ### Health & State
 

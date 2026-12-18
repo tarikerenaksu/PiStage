@@ -16,6 +16,7 @@ Open-source, lightweight, multi-mode secondary display control deck built for **
 - **Native Wayland (`labwc`) and X11 support:** Built and verified on Raspberry Pi OS Bookworm and Trixie (Debian 13) with `labwc` (`wlr-randr`, `wlopm`, `wlrctl`, `wl-mirror`, `grim`) as well as X11 (`xrandr`, `wmctrl`, `unclutter`).
 - **Smart cursor-hiding guard:** Automatically hides and parks the pointer across browser kiosks and native Linux apps (`htop`, `vlc`, `pcmanfm`) whenever **Hide mouse cursor** is enabled, preventing stuck cursors during output transitions.
 - **Instant return to normal desktop:** Click **Normal Desktop** in the top bar or press **`Ctrl + Alt + Shift + BackSpace`** on the Raspberry Pi keyboard anytime to stop all kiosks/players, clear PiStage window rules, and immediately return to your normal desktop.
+- **Optional dashboard password protection:** Disabled by default for zero-friction LAN setup; enable a password anytime under **Telemetry & PC → Dashboard Security** (PBKDF2-HMAC-SHA256 hashed, signed `HttpOnly` cookies, brute-force rate limiting) while keeping the local Raspberry Pi `HDMI1` kiosk and `Ctrl + Alt + Shift + BackSpace` recovery hotkey always working.
 - **Optional PC Telemetry & Media Bridge:** Run `agents/pc_agent.py` on your Windows or Linux PC to stream live CPU, NVIDIA GPU, VRAM, RAM, disk, network, and Now Playing media stats directly to your Raspberry Pi 5 display.
 
 ---
@@ -124,6 +125,7 @@ The following files are generated at runtime and excluded from git:
 
 ```text
 data/state.json                             # Active output mode, scenes, display config, and automation rules
+data/auth.json                              # Optional dashboard password hash & session signing key (chmod 600)
 data/media/                                 # Uploaded photos, GIFs, and video files
 ~/.config/labwc/rc.xml                      # Managed PISTAGE:BEGIN / END window rule block on Wayland
 /etc/systemd/system/pistage-server.service  # Systemd service unit
@@ -153,6 +155,7 @@ Open `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display`. For arc
 .
 ├── pistage/
 │   ├── server.py                # FastAPI server, WebSocket hub, automation engine, and weather proxy
+│   ├── auth.py                  # Optional password hashing (PBKDF2) and signed HttpOnly session cookies
 │   ├── output_manager.py        # 5-mode output supervisor, Wayland cursor guard, and labwc rules
 │   ├── hdmi_control.py          # Wayland (wlr-randr/wlopm/grim), X11 (xrandr), and ddcutil controller
 │   ├── modes.py                 # 70+ global display mode catalog and VESA CVT-RB timing calculator
@@ -190,7 +193,7 @@ Open `http://127.0.0.1:5050/studio` and `http://127.0.0.1:5050/display`. For arc
 
 ## Hardware, Display & Security Notices
 
-- **Local network security:** PiStage serves HTTP on port `5050` with no built-in login screen. Process-launching and screen-capture endpoints are restricted to loopback and private LAN addresses (RFC 1918 / link-local), but you must **never** expose or port-forward port `5050` to the public internet. See [`SECURITY.md`](SECURITY.md) for details.
+- **Local network security:** PiStage serves HTTP on port `5050` with optional password protection (enable under **Telemetry & PC → Dashboard Security**). Process-launching and screen-capture endpoints are restricted to loopback and private LAN addresses (RFC 1918 / link-local), and you should still **never** expose or port-forward port `5050` directly to the public internet. See [`SECURITY.md`](SECURITY.md) for details.
 - **Custom resolutions & `cmdline.txt`:** Always test custom VESA CVT-RB resolutions with **Apply Mode Now** before clicking **Save Mode for Boot (`cmdline.txt`)** to ensure your display accepts the signal.
 - **Power & cables:** When driving dual HDMI outputs on Raspberry Pi 5, use the official 27W (5V / 5A) USB-C power supply and quality micro-HDMI cables.
 

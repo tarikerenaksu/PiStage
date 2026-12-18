@@ -75,6 +75,10 @@
           <span data-icon="external"></span>
           <span>Open /display</span>
         </a>
+        <button type="button" class="btn-lock-sidebar" id="btn-auth-logout" hidden title="Lock Control Deck and require password">
+          <span data-icon="logout"></span>
+          <span>Lock Dashboard</span>
+        </button>
       </div>
     </aside>
 
@@ -463,6 +467,66 @@
               <button class="btn-primary" id="btn-sim-media-play">Broadcast Track</button>
               <button class="btn-secondary" id="btn-sim-media-stop">Stop Playback</button>
             </div>
+          </div>
+        </div>
+
+        <div class="surface-block" style="margin-top: 18px">
+          <div class="block-header" style="margin-bottom: 12px">
+            <div>
+              <h3>Dashboard Security (Optional Password)</h3>
+              <p class="muted">Protect the PiStage Control Deck with a password. Your local Raspberry Pi HDMI1 kiosk and <code>Ctrl+Alt+Shift+BackSpace</code> shortcut always keep working.</p>
+            </div>
+            <span class="auth-status-badge" id="auth-status-badge">Open Access</span>
+          </div>
+
+          <div id="auth-enable-panel">
+            <div class="form-grid">
+              <div class="field">
+                <label for="auth-new-pw">New Password (min 4 characters)</label>
+                <input type="password" id="auth-new-pw" autocomplete="new-password" placeholder="Enter a password" />
+              </div>
+              <div class="field">
+                <label for="auth-confirm-pw">Confirm Password</label>
+                <input type="password" id="auth-confirm-pw" autocomplete="new-password" placeholder="Repeat password" />
+              </div>
+            </div>
+            <div class="inline-actions" style="margin-top: 14px">
+              <button class="btn-primary" id="btn-auth-enable">
+                <span class="ico-inline" data-icon="lock"></span>
+                <span>Enable Password Protection</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="auth-manage-panel" hidden>
+            <div class="form-grid">
+              <div class="field">
+                <label for="auth-cur-pw">Current Password</label>
+                <input type="password" id="auth-cur-pw" autocomplete="current-password" placeholder="Required to update or disable" />
+              </div>
+              <div class="field">
+                <label for="auth-change-pw">New Password (for password change)</label>
+                <input type="password" id="auth-change-pw" autocomplete="new-password" placeholder="Leave blank if disabling" />
+              </div>
+              <div class="field">
+                <label for="auth-change-confirm">Confirm New Password</label>
+                <input type="password" id="auth-change-confirm" autocomplete="new-password" placeholder="Repeat new password" />
+              </div>
+            </div>
+            <div class="inline-actions" style="margin-top: 14px">
+              <button class="btn-primary" id="btn-auth-change">Update Password</button>
+              <button class="btn-danger" id="btn-auth-disable">
+                <span class="ico-inline" data-icon="unlock"></span>
+                <span>Remove Password</span>
+              </button>
+              <button class="btn-secondary" id="btn-auth-lock-now">
+                <span class="ico-inline" data-icon="logout"></span>
+                <span>Sign Out Now</span>
+              </button>
+            </div>
+            <p class="muted" style="margin-top: 12px; font-size: 12px">
+              Recovery: if you ever forget this password, delete <code>~/PiStage/data/auth.json</code> on your Raspberry Pi and restart <code>pistage-server.service</code>.
+            </p>
           </div>
         </div>
       </section>

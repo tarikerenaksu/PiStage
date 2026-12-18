@@ -83,6 +83,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Stream PC telemetry to PiStage on Raspberry Pi 5.")
     parser.add_argument("--host", default="http://raspberrypi.local:5050", help="PiStage server URL")
     parser.add_argument("--interval", type=float, default=1.0, help="Push interval in seconds (default: 1.0)")
+    parser.add_argument("--password", default=os.environ.get("PISTAGE_PASSWORD", ""), help="Optional PiStage dashboard password (or PISTAGE_PASSWORD env var)")
     args = parser.parse_args()
 
     endpoint = args.host.rstrip("/") + "/api/telemetry/push"
@@ -96,6 +97,8 @@ def main() -> None:
     print(f"[PiStage PC Agent] NVIDIA NVML: {'Enabled' if NVML_OK else 'Unavailable'}")
 
     session = requests.Session()
+    if args.password:
+        session.headers["X-PiStage-Password"] = args.password
     while True:
         try:
             now = time.monotonic()
@@ -151,7 +154,9 @@ def main() -> None:
             if media:
                 payload["media"] = media
 
-            session.post(endpoint, json=payload, timeout=2.5)
+            resp = session.post(endpoint, json=payload, timeout=2.5)
+            if resp.status_code == 401:
+                print("[PiStage PC Agent] Authentication required (401). Pass --password <PASSWORD> or set PISTAGE_PASSWORD.")
         except KeyboardInterrupt:
             print("\n[PiStage PC Agent] Stopped.")
             break

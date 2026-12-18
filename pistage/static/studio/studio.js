@@ -37,6 +37,7 @@ const appState = {
   activeTab: "output",
   snapshotTimer: null,
   previewKind: null,
+  auth: { enabled: false, session_days: 7 },
 };
 
 const stageViewport = document.getElementById("studio-stage-viewport");
@@ -92,9 +93,18 @@ async function api(path, options = {}) {
     headers: options.body instanceof FormData ? undefined : { "Content-Type": "application/json" },
     ...options,
   });
+  if (res.status === 401 && !path.startsWith("/api/auth/")) {
+    window.location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
+    throw new Error("Authentication required");
+  }
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error(txt || `HTTP ${res.status}`);
+    let msg = txt || `HTTP ${res.status}`;
+    try {
+      const parsed = JSON.parse(txt);
+      if (parsed?.detail) msg = parsed.detail;
+    } catch {}
+    throw new Error(msg);
   }
   return res.json();
 }
@@ -157,6 +167,10 @@ function connectStudioWS() {
       if (msg.output_status) appState.outputStatus = msg.output_status;
       if (msg.app_presets) appState.appPresets = msg.app_presets;
       if (msg.mode_labels) appState.modeLabels = msg.mode_labels;
+      if (msg.auth) {
+        appState.auth = msg.auth;
+        renderAuthSection();
+      }
       if (!appState.outputDirty && msg.state?.output) {
         appState.outputDraft = structuredClone(msg.state.output);
       }
@@ -182,7 +196,13 @@ function connectStudioWS() {
     }
   };
 
-  ws.onclose = () => setTimeout(connectStudioWS, 2000);
+  ws.onclose = (ev) => {
+    if (ev.code === 4401) {
+      window.location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
+      return;
+    }
+    setTimeout(connectStudioWS, 2000);
+  };
 }
 
 function updateClientIndicators(displayCount = 0, pcOnline = false) {
@@ -2095,6 +2115,100 @@ document.getElementById("btn-sim-media-stop").addEventListener("click", async ()
     body: JSON.stringify({ playing: false, title: "No Active Media", artist: "Standby", source: "PiStage" }),
   });
   toast("Media stopped");
+});
+
+// --- Dashboard Password Protection ---
+function renderAuthSection() {
+  const enabled = Boolean(appState.auth?.enabled);
+  const badge = document.getElementById("auth-status-badge");
+  const enablePanel = document.getElementById("auth-enable-panel");
+  const managePanel = document.getElementById("auth-manage-panel");
+  const logoutBtn = document.getElementById("btn-auth-logout");
+  const pcCmd = document.getElementById("pc-agent-cmd");
+
+  if (badge) {
+    badge.textContent = enabled ? "Password Protected" : "Open Access (LAN)";
+    badge.classList.toggle("protected", enabled);
+  }
+  if (enablePanel) enablePanel.hidden = enabled;
+  if (managePanel) managePanel.hidden = !enabled;
+  if (logoutBtn) logoutBtn.hidden = !enabled;
+  if (pcCmd) {
+    const base = `python agents/pc_agent.py --host ${location.origin}`;
+    pcCmd.textContent = enabled ? `${base} --password <YOUR_PASSWORD>` : base;
+  }
+}
+
+async function signOutNow() {
+  try {
+    await api("/api/auth/logout", { method: "POST" });
+  } catch {}
+  window.location.href = "/login";
+}
+
+document.getElementById("btn-auth-logout")?.addEventListener("click", signOutNow);
+document.getElementById("btn-auth-lock-now")?.addEventListener("click", signOutNow);
+
+document.getElementById("btn-auth-enable")?.addEventListener("click", async () => {
+  const pw = document.getElementById("auth-new-pw").value;
+  const confirmPw = document.getElementById("auth-confirm-pw").value;
+  if (pw.length < 4) return toast("Password must be at least 4 characters");
+  if (pw !== confirmPw) return toast("Passwords do not match");
+  try {
+    const res = await api("/api/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ action: "enable", new_password: pw }),
+    });
+    appState.auth = res.auth || { enabled: true };
+    document.getElementById("auth-new-pw").value = "";
+    document.getElementById("auth-confirm-pw").value = "";
+    renderAuthSection();
+    toast(res.message || "Password protection enabled");
+  } catch (err) {
+    toast(`Security error: ${err.message}`);
+  }
+});
+
+document.getElementById("btn-auth-change")?.addEventListener("click", async () => {
+  const cur = document.getElementById("auth-cur-pw").value;
+  const pw = document.getElementById("auth-change-pw").value;
+  const confirmPw = document.getElementById("auth-change-confirm").value;
+  if (!cur) return toast("Enter your current password");
+  if (pw.length < 4) return toast("New password must be at least 4 characters");
+  if (pw !== confirmPw) return toast("New passwords do not match");
+  try {
+    const res = await api("/api/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ action: "change", current_password: cur, new_password: pw }),
+    });
+    appState.auth = res.auth || { enabled: true };
+    document.getElementById("auth-cur-pw").value = "";
+    document.getElementById("auth-change-pw").value = "";
+    document.getElementById("auth-change-confirm").value = "";
+    renderAuthSection();
+    toast(res.message || "Password updated");
+  } catch (err) {
+    toast(`Security error: ${err.message}`);
+  }
+});
+
+document.getElementById("btn-auth-disable")?.addEventListener("click", async () => {
+  const cur = document.getElementById("auth-cur-pw").value;
+  if (!cur) return toast("Enter your current password to remove protection");
+  try {
+    const res = await api("/api/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ action: "disable", current_password: cur }),
+    });
+    appState.auth = res.auth || { enabled: false };
+    document.getElementById("auth-cur-pw").value = "";
+    document.getElementById("auth-change-pw").value = "";
+    document.getElementById("auth-change-confirm").value = "";
+    renderAuthSection();
+    toast(res.message || "Password protection disabled");
+  } catch (err) {
+    toast(`Security error: ${err.message}`);
+  }
 });
 
 async function fetchOpenWindows(rerender = false) {

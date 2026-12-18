@@ -73,6 +73,13 @@ http://<PI_IP_ADDRESS>:5050/studio
 - Use **Output Mode** to switch `HDMI1` between **Telemetry Canvas**, **Photo & Video**, **Application**, **Extended Desktop**, and **Mirror HDMI0**, then click **Apply to HDMI1**.
 - Use **Canvas Studio** to customize widgets, shaders, and scenes with live drag-and-drop editing.
 - Use **HDMI1 Display** to pick live EDID modes, browse 70+ global display presets, or apply a custom VESA CVT-RB resolution.
+- **Dashboard Security (Optional Password):** Open **Telemetry & PC → Dashboard Security** to set, update, or remove a dashboard password at any time. Your local Raspberry Pi `HDMI1` renderer and `Ctrl + Alt + Shift + BackSpace` recovery hotkey keep working without interruption.
+  - If you enable a password and also use `agents/pc_agent.py`, pass `--password <YOUR_PASSWORD>` (or set the `PISTAGE_PASSWORD` environment variable).
+  - **Password recovery:** If you forget the password, connect to your Raspberry Pi via SSH or terminal and run:
+    ```bash
+    rm -f ~/PiStage/data/auth.json
+    sudo systemctl restart pistage-server.service
+    ```
 
 ---
 

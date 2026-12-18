@@ -57,7 +57,8 @@ WantedBy=multi-user.target
 EOF
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now pistage-server.service
+sudo systemctl enable pistage-server.service
+sudo systemctl restart pistage-server.service
 
 IP_ADDR=$(hostname -I | awk '{print $1}')
 echo ""

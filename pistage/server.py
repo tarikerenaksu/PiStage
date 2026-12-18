@@ -12,13 +12,15 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
+from urllib.parse import quote
 import httpx
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from .auth import AuthManager, SESSION_COOKIE
 from .hdmi_control import HDMIController, physical_port_label
 from .modes import analyze_mode, build_catalog
 from .output_manager import APP_PRESETS, MODE_LABELS, OutputManager
@@ -39,11 +41,69 @@ app.add_middleware(
 )
 
 store = StateStore(DATA_DIR)
+auth = AuthManager(DATA_DIR)
 telemetry = TelemetryHub()
 hdmi = HDMIController()
 output_manager = OutputManager(hdmi, BASE_DIR.parent, store.media_dir)
 
 HARDWARE_KEYS = {"output", "width", "height", "refresh", "rotation", "power"}
+AUTH_PUBLIC_EXACT = {"/login", "/api/auth/login", "/api/auth/logout", "/api/auth/status", "/api/health"}
+AUTH_PUBLIC_STATIC = {"/static/studio/studio.css", "/static/shared/icons.js", "/static/shared/stage.css"}
+AUTH_BRIDGE_PATHS = {"/api/telemetry/push", "/api/media/now-playing"}
+
+
+def _client_host(request_or_ws: Any) -> str:
+    return request_or_ws.client.host if getattr(request_or_ws, "client", None) else ""
+
+
+def _is_loopback_host(host: str) -> bool:
+    if host in ("127.0.0.1", "::1", "localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _is_request_authenticated(request: Request) -> bool:
+    if not auth.is_enabled():
+        return True
+    if auth.verify_session_token(request.cookies.get(SESSION_COOKIE)):
+        return True
+    if request.url.path in AUTH_BRIDGE_PATHS:
+        header_pw = request.headers.get("x-pistage-password", "")
+        if header_pw and auth.verify_password(header_pw):
+            return True
+    return False
+
+
+def _safe_next_path(raw: Optional[str]) -> str:
+    if not raw or not raw.startswith("/") or raw.startswith("//"):
+        return "/studio"
+    return raw
+
+
+@app.middleware("http")
+async def auth_middleware(request: Request, call_next):
+    if not auth.is_enabled():
+        return await call_next(request)
+
+    path = request.url.path
+    if path in AUTH_PUBLIC_EXACT or path in AUTH_PUBLIC_STATIC or path.startswith("/static/login/"):
+        return await call_next(request)
+
+    # Always keep the local Raspberry Pi HDMI1 kiosk and Ctrl+Alt+Shift+BackSpace recovery hotkey working
+    if _is_loopback_host(_client_host(request)):
+        if path in ("/display", "/api/output/release") or path.startswith(("/static/", "/media/")):
+            return await call_next(request)
+
+    if _is_request_authenticated(request):
+        return await call_next(request)
+
+    if path.startswith(("/api/", "/media/")):
+        return JSONResponse({"detail": "Authentication required"}, status_code=401)
+    next_q = quote(path, safe="/")
+    return RedirectResponse(url=f"/login?next={next_q}", status_code=302)
 
 
 def _require_local_network(request: Request, loopback_only: bool = False) -> None:
@@ -253,6 +313,7 @@ def _build_full_payload() -> Dict[str, Any]:
         "mode_labels": MODE_LABELS,
         "display_clients": len(ws_manager.displays),
         "studio_clients": len(ws_manager.studios),
+        "auth": auth.public_status(),
     }
 
 
@@ -338,6 +399,13 @@ async def root_redirect():
     return RedirectResponse(url="/studio")
 
 
+@app.get("/login")
+async def serve_login(request: Request, next: str = "/studio"):
+    if not auth.is_enabled() or _is_request_authenticated(request):
+        return RedirectResponse(url=_safe_next_path(next), status_code=302)
+    return FileResponse(STATIC_DIR / "login" / "index.html")
+
+
 @app.get("/studio")
 async def serve_studio():
     return FileResponse(STATIC_DIR / "studio" / "index.html")
@@ -346,6 +414,78 @@ async def serve_studio():
 @app.get("/display")
 async def serve_display():
     return FileResponse(STATIC_DIR / "display" / "index.html")
+
+
+# --- Authentication API ---
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        max_age=auth.session_days * 86400,
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+
+
+@app.get("/api/auth/status")
+async def auth_status(request: Request):
+    return {
+        "enabled": auth.is_enabled(),
+        "authenticated": _is_request_authenticated(request),
+        "session_days": auth.session_days,
+    }
+
+
+@app.post("/api/auth/login")
+async def auth_login(payload: Dict[str, Any], request: Request, response: Response):
+    if not auth.is_enabled():
+        return {"ok": True, "enabled": False}
+    ip = _client_host(request) or "unknown"
+    wait_sec = auth.check_rate_limit(ip)
+    if wait_sec > 0:
+        raise HTTPException(status_code=429, detail=f"Too many failed attempts. Try again in {wait_sec}s.")
+    password = str(payload.get("password", ""))
+    if not auth.verify_password(password):
+        auth.record_failure(ip)
+        raise HTTPException(status_code=401, detail="Invalid password")
+    auth.clear_failures(ip)
+    _set_session_cookie(response, auth.create_session_token())
+    return {"ok": True, "enabled": True}
+
+
+@app.post("/api/auth/logout")
+async def auth_logout(response: Response):
+    response.delete_cookie(key=SESSION_COOKIE, path="/")
+    return {"ok": True}
+
+
+@app.post("/api/auth/password")
+async def auth_update_password(payload: Dict[str, Any], request: Request, response: Response):
+    _require_local_network(request)
+    action = str(payload.get("action", "")).strip().lower()
+    current_pw = str(payload.get("current_password", ""))
+    new_pw = str(payload.get("new_password", ""))
+
+    try:
+        if action in ("enable", "change", "set"):
+            auth.set_password(new_pw, current_password=current_pw if auth.is_enabled() else None)
+            _set_session_cookie(response, auth.create_session_token())
+            msg = "Dashboard password updated" if action == "change" else "Dashboard password protection enabled"
+        elif action == "disable":
+            auth.disable_password(current_pw)
+            response.delete_cookie(key=SESSION_COOKIE, path="/")
+            msg = "Dashboard password protection disabled"
+        else:
+            raise HTTPException(status_code=400, detail="Unknown action (expected enable, change, or disable)")
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    await ws_manager.broadcast(_build_full_payload(), target="studio")
+    return {"ok": True, "message": msg, "auth": auth.public_status()}
 
 
 # --- REST API ---
@@ -628,6 +768,7 @@ async def health():
     return {
         "status": "ok",
         "version": __version__,
+        "auth_enabled": auth.is_enabled(),
         "display_clients": len(ws_manager.displays),
         "studio_clients": len(ws_manager.studios),
         "pc_agent_online": telemetry.is_pc_online(),
@@ -639,6 +780,11 @@ async def health():
 @app.websocket("/ws/{role}")
 async def websocket_endpoint(ws: WebSocket, role: str):
     clean_role = role if role in ("display", "preview") else "studio"
+    if auth.is_enabled():
+        is_local_display = clean_role == "display" and _is_loopback_host(_client_host(ws))
+        if not is_local_display and not auth.verify_session_token(ws.cookies.get(SESSION_COOKIE)):
+            await ws.close(code=4401, reason="Authentication required")
+            return
     await ws_manager.connect(ws, clean_role)
     try:
         # Immediately send full state + live telemetry snapshot

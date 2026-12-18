@@ -725,6 +725,7 @@ html, body {
 }
 
 .field input[type="text"],
+.field input[type="password"],
 .field input[type="number"],
 .field select {
   width: 100%;
@@ -1905,4 +1906,55 @@ html, body {
     border-left: none;
     border-top: 1px solid var(--line-subtle);
   }
+}
+
+/* Optional Dashboard Password Protection */
+.auth-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.auth-status-badge.protected {
+  background: oklch(0.24 0.06 150 / 0.35);
+  border-color: oklch(0.55 0.14 150 / 0.5);
+  color: oklch(0.82 0.14 150);
+}
+
+.btn-lock-sidebar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-lock-sidebar[hidden] {
+  display: none !important;
+}
+
+.btn-lock-sidebar:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+  color: var(--ink-1);
 }
